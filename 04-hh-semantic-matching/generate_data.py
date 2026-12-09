@@ -435,7 +435,7 @@ def write_manifest(out_dir: Path, variant: int, seed: int,
     Манифест позволяет заготовкам лабораторных проверить, что данные в каталоге
     действительно относятся к заявленному варианту (см. заготовки ЛР 1 и ЛР 2).
     При повторном запуске с другим --only сведения о наборах накапливаются;
-    смена варианта обнуляет манифест. Временных меток в файле нет: при одном
+    смена варианта или seed обнуляет манифест. Временных меток в файле нет: при одном
     варианте манифест, как и данные, совпадает побайтно.
     """
     path = out_dir / MANIFEST_NAME
@@ -445,8 +445,8 @@ def write_manifest(out_dir: Path, variant: int, seed: int,
             previous = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             previous = {}
-    if previous.get("variant") != variant:
-        previous = {}  # каталог принадлежал другому варианту — начинаем заново
+    if (previous.get("variant"), previous.get("seed")) != (variant, seed):
+        previous = {}  # Старые наборы относятся к другому варианту или seed.
 
     sets_all = sorted(set(previous.get("sets", [])) | set(sets_done))
     files_all = sorted(set(previous.get("files", []))
@@ -468,7 +468,8 @@ def main() -> None:
         description="Генерация синтетических наборов данных дисциплины "
                     "(детерминированно по номеру варианта).")
     ap.add_argument("--variant", type=int, required=True,
-                    help="номер варианта (seed = 30 + вариант)")
+                    help="номер варианта (базовый seed при отсутствии --seed)")
+    ap.add_argument("--seed", type=int, help="явное зерно генератора")
     ap.add_argument("--only", choices=[*GENERATORS, "all"], default="all",
                     help="какой набор генерировать (по умолчанию all)")
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT,
@@ -476,7 +477,7 @@ def main() -> None:
                          "относительно корня репозитория)")
     args = ap.parse_args()
 
-    seed = BASE_SEED + args.variant
+    seed = args.seed if args.seed is not None else BASE_SEED + args.variant
     out_dir = args.out
     out_dir.mkdir(parents=True, exist_ok=True)
 

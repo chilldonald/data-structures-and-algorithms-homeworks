@@ -323,16 +323,17 @@ def save_graph(rows: list[dict], seed: int, path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, help="явное зерно генератора")
     parser.add_argument("--variant", type=int, required=True)
     parser.add_argument("--data", type=Path, default=Path("data/generated"))
     parser.add_argument("--result", type=Path, help="сохранить таблицы эксперимента в JSON")
     parser.add_argument("--graph", type=Path, help="сохранить график в PNG")
     args = parser.parse_args()
-    seed = 30 + args.variant
+    seed = args.seed if args.seed is not None else 30 + args.variant
 
     manifest = json.loads((args.data / "manifest.json").read_text(encoding="utf-8"))
     if (manifest["variant"], manifest["seed"]) != (args.variant, seed) or "embeddings" not in manifest["sets"]:
-        parser.error("паспорт данных embeddings не соответствует варианту")
+        parser.error("паспорт данных embeddings не соответствует варианту и seed")
     resume_ids, resumes = load_vectors(args.data / "embeddings_resumes.csv")
     vacancy_ids, vacancies = load_vectors(args.data / "embeddings_vacancies.csv")
     if not len(resumes) or not len(vacancies) or resumes.shape[1] != vacancies.shape[1]:

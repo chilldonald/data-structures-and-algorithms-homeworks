@@ -276,6 +276,7 @@ def run_benchmarks(records: list[Record], event_types: tuple[str, ...], threshol
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, help="явное зерно генератора")
     parser.add_argument("--variant", type=int, required=True)
     parser.add_argument("--log", type=Path, required=True)
     parser.add_argument("--answers", type=Path, help="JSON только для итоговой оценки")
@@ -294,12 +295,12 @@ def main() -> None:
     else:
         signatures = [(entry["name"], entry["steps"]) for entry in SIGNATURES]
 
-    seed = 30 + args.variant
+    seed = args.seed if args.seed is not None else 30 + args.variant
     manifest_path = args.log.with_name("manifest.json")
     if manifest_path.exists():
         manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
-        if (manifest["variant"], manifest["seed"]) != (args.variant, seed):
-            parser.error("вариант или seed журнала не совпадает с параметром --variant")
+        if (manifest["variant"], manifest["seed"]) != (args.variant, seed) or "logs" not in manifest["sets"]:
+            parser.error("паспорт журнала logs не соответствует варианту и seed")
 
     print(f"Вариант {args.variant}, seed={seed}, типы всплесков: {', '.join(event_types)}, порог > {args.threshold}")
     self_check(seed)

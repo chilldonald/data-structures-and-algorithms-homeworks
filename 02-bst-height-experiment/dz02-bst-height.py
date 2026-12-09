@@ -196,11 +196,12 @@ def save_graph(results: list[Result], seed: int, path: Path) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--seed", type=int, help="явное зерно генератора")
     parser.add_argument("--variant", type=int, required=True, help="номер варианта по КИМ-02")
     parser.add_argument("--graph", type=Path, default=Path("dz02-bst-metrics.png"),
                         help="путь к графику PNG")
     args = parser.parse_args()
-    seed = 30 + args.variant
+    seed = args.seed if args.seed is not None else 30 + args.variant
     print(f"Вариант {args.variant}, seed={seed}")
     lab05.self_check()
     self_check(seed)
